@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Matematika Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #0f172a;
+            min-height: 100vh;
+            color: #f8fafc;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        .glass {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card-anim {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card-anim:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 25px -5px rgba(0, 0, 0, 0.4);
+        }
+
+        .timer-bar {
+            transition: width 0.05s linear;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.5);
+            border-radius: 10px;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        .wrong-anim {
+            animation: shake 0.3s;
+            background-color: rgba(225, 29, 72, 0.3) !important;
+        }
+
+        .correct-anim {
+            background-color: rgba(16, 185, 129, 0.3) !important;
+        }
+
+        .mode-badge {
+            font-size: 0.65rem;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex items-center justify-center">
+
+    <div id="app" class="w-full max-w-2xl">
+        <!-- Main Menu -->
+        <div id="menu-screen" class="glass rounded-3xl p-6 md:p-10 shadow-2xl">
+            <div class="text-center mb-8">
+                <h1 class="text-4xl font-extrabold text-indigo-400 mb-2 tracking-tight">Master Matematika</h1>
+                <p class="text-slate-400 text-sm italic">Belajar dari kesalahan untuk jadi juara!</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <button onclick="startGame('tambah')" class="card-anim bg-emerald-600 text-white p-5 rounded-2xl flex flex-col items-center gap-2 shadow-lg">
+                    <i class="fas fa-plus text-2xl"></i>
+                    <span class="font-bold text-sm">Tambah</span>
+                </button>
+                <button onclick="startGame('kurang')" class="card-anim bg-rose-600 text-white p-5 rounded-2xl flex flex-col items-center gap-2 shadow-lg">
+                    <i class="fas fa-minus text-2xl"></i>
+                    <span class="font-bold text-sm">Kurang</span>
+                </button>
+                <button onclick="startGame('kali')" class="card-anim bg-amber-600 text-white p-5 rounded-2xl flex flex-col items-center gap-2 shadow-lg">
+                    <i class="fas fa-times text-2xl"></i>
+                    <span class="font-bold text-sm">Kali</span>
+                </button>
+                <button onclick="startGame('bagi')" class="card-anim bg-sky-600 text-white p-5 rounded-2xl flex flex-col items-center gap-2 shadow-lg">
+                    <i class="fas fa-divide text-2xl"></i>
+                    <span class="font-bold text-sm">Bagi</span>
+                </button>
+            </div>
+
+            <button onclick="startGame('campuran')" class="w-full card-anim bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-5 rounded-2xl flex items-center justify-center gap-3 font-bold mb-4 shadow-xl">
+                <i class="fas fa-random text-2xl"></i>
+                <span>MODE CAMPURAN</span>
+            </button>
+
+            <button id="review-btn" onclick="startGame('review')" class="w-full card-anim bg-rose-500/20 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/30 p-4 rounded-2xl font-bold transition-all flex items-center justify-center gap-3 mb-6 disabled:opacity-30 disabled:cursor-not-allowed">
+                <i class="fas fa-graduation-cap"></i>
+                <span>LATIHAN SOAL SALAH (<span id="wrong-count">0</span>)</span>
+            </button>
+
+            <button onclick="showProgress()" class="w-full bg-slate-700/50 hover:bg-slate-700 text-indigo-300 border border-indigo-500/30 p-4 rounded-2xl font-bold transition-all flex items-center justify-center gap-3">
+                <i class="fas fa-chart-line"></i> Menu Perkembangan
+            </button>
+            
+            <div id="quick-stats" class="mt-8 pt-6 border-t border-slate-700 grid grid-cols-2 gap-4"></div>
+        </div>
+
+        <!-- Progress Screen -->
+        <div id="progress-screen" class="glass rounded-3xl p-6 md:p-10 shadow-2xl hidden">
+            <div class="flex items-center justify-between mb-8">
+                <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+                    <i class="fas fa-history text-indigo-400"></i> Statistik Murid
+                </h2>
+                <div class="flex gap-2">
+                    <button onclick="showMenu()" class="bg-slate-700 hover:bg-slate-600 p-2 px-4 rounded-xl text-sm font-bold transition">Kembali</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-indigo-500/10 border border-indigo-500/20 p-4 rounded-2xl text-center">
+                    <div id="total-plays" class="text-3xl font-black text-indigo-400">0</div>
+                    <div class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Total Bermain</div>
+                </div>
+                <div class="bg-emerald-500/10 border border-emerald-500/20 p-4 rounded-2xl text-center">
+                    <div id="all-time-avg" class="text-3xl font-black text-emerald-400">0%</div>
+                    <div class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Rata-rata Total</div>
+                </div>
+            </div>
+
+            <div class="mb-8">
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Akurasi Harian Per Bagian</h3>
+                <div id="daily-avg-list" class="space-y-4 max-h-60 overflow-y-auto custom-scrollbar pr-2"></div>
+            </div>
+
+            <div>
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Riwayat Sesi Terakhir</h3>
+                <div id="full-history-list" class="space-y-3 max-h-48 overflow-y-auto custom-scrollbar pr-2"></div>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="game-screen" class="glass rounded-3xl p-8 shadow-2xl hidden">
+            <div class="flex justify-between items-center mb-8">
+                <div id="game-badge" class="text-indigo-400 font-bold text-sm bg-indigo-500/10 px-4 py-1.5 rounded-full border border-indigo-500/20 flex items-center gap-2">
+                    <i class="fas fa-lock animate-pulse"></i>
+                    <span id="game-badge-text">SESI TERKUNCI</span>
+                </div>
+                <div class="flex gap-3">
+                    <div class="bg-slate-700 text-slate-300 px-4 py-1 rounded-full text-sm font-bold">
+                        <span id="question-count">0</span> / <span id="max-question-count">20</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-12">
+                <div class="flex justify-between text-[10px] font-black text-slate-500 mb-1 uppercase tracking-widest">
+                    <span>Waktu Tersisa (Real-Time)</span>
+                    <span id="timer-text">0.0s</span>
+                </div>
+                <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                    <div id="timer-bar" class="timer-bar h-full bg-indigo-500 w-full"></div>
+                </div>
+            </div>
+
+            <div id="question-area" class="text-center py-6">
+                <div id="math-problem" class="text-7xl font-bold text-white mb-12 tracking-tighter"></div>
+                <div class="relative max-w-xs mx-auto">
+                    <input type="number" id="answer-input" 
+                           class="w-full text-center text-5xl font-bold p-4 bg-transparent border-b-4 border-indigo-500/30 outline-none focus:border-indigo-500 transition-colors text-white"
+                           placeholder="?" autocomplete="off">
+                </div>
+                <p class="mt-12 text-slate-500 text-[11px] font-bold uppercase tracking-[0.2em]">Selesaikan semua soal untuk membuka menu</p>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="glass rounded-3xl p-10 shadow-2xl hidden text-center">
+            <div id="result-icon" class="mb-6 transform scale-125"></div>
+            <h2 class="text-4xl font-bold text-white mb-2" id="result-title">Selesai!</h2>
+            <p class="text-slate-400 mb-10" id="result-desc">Latihan soal berhasil diselesaikan.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
+                <div class="bg-slate-800/50 border border-slate-700 p-6 rounded-2xl">
+                    <div class="text-indigo-400 text-4xl font-black" id="final-score">0</div>
+                    <div class="text-slate-500 text-[10px] font-bold uppercase mt-1">Poin</div>
+                </div>
+                <div class="bg-emerald-500/20 border border-emerald-500/20 p-6 rounded-2xl">
+                    <div class="text-emerald-400 text-4xl font-black" id="accuracy-percent">0%</div>
+                    <div class="text-slate-500 text-[10px] font-bold uppercase mt-1">Akurasi</div>
+                </div>
+                <div class="bg-slate-800/50 border border-slate-700 p-6 rounded-2xl">
+                    <div class="text-amber-400 text-4xl font-black" id="correct-count">0</div>
+                    <div class="text-slate-500 text-[10px] font-bold uppercase mt-1">Benar</div>
+                </div>
+            </div>
+
+            <button onclick="showMenu()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold py-5 rounded-2xl shadow-xl transition-all active:scale-95">
+                KEMBALI KE MENU UTAMA
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Menggunakan versi v6 untuk me-reset semua data dari v5
+        const STORAGE_KEY = 'math_master_v6';
+
+        let gameState = {
+            isGameActive: false,
+            mode: '',
+            currentQuestion: 0,
+            maxQuestions: 20,
+            score: 0,
+            correctAnswers: 0,
+            maxTime: 15.0,
+            timeLeft: 15.0,
+            timerInterval: null,
+            startTime: 0,
+            answer: 0,
+            reviewQueue: [], 
+            currentQuestionData: null 
+        };
+
+        const screens = {
+            menu: document.getElementById('menu-screen'),
+            progress: document.getElementById('progress-screen'),
+            game: document.getElementById('game-screen'),
+            result: document.getElementById('result-screen')
+        };
+
+        const modeColors = { 
+            tambah: 'emerald', kurang: 'rose', kali: 'amber', bagi: 'sky', campuran: 'indigo', review: 'rose' 
+        };
+
+        window.onbeforeunload = function() {
+            if (gameState.isGameActive) return "Sesi sedang aktif!";
+        };
+
+        function showScreen(screenId) {
+            Object.values(screens).forEach(s => s.classList.add('hidden'));
+            screens[screenId].classList.remove('hidden');
+        }
+
+        function startGame(mode) {
+            const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"history": [], "wrong_pool": []}');
+            
+            if (mode === 'review') {
+                if (data.wrong_pool.length === 0) return;
+                gameState.reviewQueue = [...data.wrong_pool].sort(() => Math.random() - 0.5);
+                gameState.maxQuestions = Math.min(20, gameState.reviewQueue.length);
+                document.getElementById('game-badge-text').innerText = "REVIEW KESALAHAN";
+                document.getElementById('game-badge').className = "text-rose-400 font-bold text-sm bg-rose-500/10 px-4 py-1.5 rounded-full border border-rose-500/20 flex items-center gap-2";
+            } else {
+                gameState.maxQuestions = 20;
+                document.getElementById('game-badge-text').innerText = "SESI TERKUNCI";
+                document.getElementById('game-badge').className = "text-indigo-400 font-bold text-sm bg-indigo-500/10 px-4 py-1.5 rounded-full border border-indigo-500/20 flex items-center gap-2";
+            }
+
+            document.getElementById('max-question-count').innerText = gameState.maxQuestions;
+            gameState.isGameActive = true;
+            gameState.mode = mode;
+            gameState.score = 0;
+            gameState.correctAnswers = 0;
+            gameState.currentQuestion = 0;
+            showScreen('game');
+            nextQuestion();
+        }
+
+        function generateQuestion() {
+            let n1, n2, op, currentMode;
+            
+            if (gameState.mode === 'review') {
+                const q = gameState.reviewQueue[gameState.currentQuestion];
+                n1 = q.n1;
+                n2 = q.n2;
+                op = q.op;
+                gameState.answer = q.ans;
+                currentMode = q.mode; 
+                gameState.currentQuestionData = q;
+            } else {
+                currentMode = gameState.mode;
+                if (currentMode === 'campuran') {
+                    const modes = ['tambah', 'kurang', 'kali', 'bagi'];
+                    currentMode = modes[Math.floor(Math.random() * modes.length)];
+                }
+
+                const r = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+                switch(currentMode) {
+                    case 'tambah': n1 = r(10, 99); n2 = r(10, 99); gameState.answer = n1 + n2; op = '+'; break;
+                    case 'kurang': n1 = r(50, 150); n2 = r(5, n1 - 5); gameState.answer = n1 - n2; op = '-'; break;
+                    case 'kali': n1 = r(2, 12); n2 = r(2, 12); gameState.answer = n1 * n2; op = '×'; break;
+                    case 'bagi': let res = r(2, 12); n2 = r(2, 12); n1 = res * n2; gameState.answer = res; op = '÷'; break;
+                }
+                gameState.currentQuestionData = { n1, n2, op, ans: gameState.answer, mode: currentMode };
+            }
+
+            gameState.maxTime = (currentMode === 'tambah' || currentMode === 'kurang') ? 15.0 : 7.0;
+
+            document.getElementById('math-problem').innerText = `${n1} ${op} ${n2}`;
+            gameState.currentQuestion++;
+            document.getElementById('question-count').innerText = gameState.currentQuestion;
+            
+            const input = document.getElementById('answer-input');
+            input.value = '';
+            input.focus();
+            
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(gameState.timerInterval);
+            gameState.startTime = Date.now();
+            gameState.timeLeft = gameState.maxTime;
+            updateTimerUI();
+
+            gameState.timerInterval = setInterval(() => {
+                const now = Date.now();
+                const elapsedSeconds = (now - gameState.startTime) / 1000;
+                gameState.timeLeft = Math.max(0, gameState.maxTime - elapsedSeconds);
+                
+                if (gameState.timeLeft <= 0) {
+                    clearInterval(gameState.timerInterval);
+                    handleAnswer(null, true); 
+                }
+                updateTimerUI();
+            }, 50);
+        }
+
+        function updateTimerUI() {
+            const percentage = (gameState.timeLeft / gameState.maxTime) * 100;
+            const bar = document.getElementById('timer-bar');
+            bar.style.width = percentage + '%';
+            document.getElementById('timer-text').innerText = gameState.timeLeft.toFixed(1) + 's';
+            bar.className = percentage < 30 ? 'timer-bar h-full bg-rose-500 w-full' : 'timer-bar h-full bg-indigo-500 w-full';
+        }
+
+        function handleAnswer(val, isTimeout = false) {
+            clearInterval(gameState.timerInterval);
+            const isCorrect = !isTimeout && parseInt(val) === gameState.answer;
+            const container = document.getElementById('game-screen');
+            
+            if (isCorrect) {
+                gameState.score += Math.ceil(gameState.timeLeft * 10) + 50;
+                gameState.correctAnswers++;
+                container.classList.add('correct-anim');
+                
+                if (gameState.mode === 'review') {
+                    removeFromWrongPool(gameState.currentQuestionData);
+                }
+            } else {
+                container.classList.add('wrong-anim');
+                addToWrongPool(gameState.currentQuestionData);
+            }
+
+            setTimeout(() => {
+                container.classList.remove('correct-anim', 'wrong-anim');
+                if (gameState.currentQuestion < gameState.maxQuestions) nextQuestion();
+                else finishGame();
+            }, 250);
+        }
+
+        function nextQuestion() { generateQuestion(); }
+
+        function finishGame() {
+            gameState.isGameActive = false;
+            showScreen('result');
+            const acc = (gameState.correctAnswers / gameState.maxQuestions) * 100;
+            document.getElementById('final-score').innerText = gameState.score;
+            document.getElementById('accuracy-percent').innerText = acc.toFixed(0) + '%';
+            document.getElementById('correct-count').innerText = gameState.correctAnswers;
+            
+            document.getElementById('result-desc').innerText = gameState.mode === 'review' ? 
+                "Review soal salah selesai. Kamu semakin hebat!" : "Latihan 20 soal berhasil diselesaikan.";
+
+            const icon = document.getElementById('result-icon');
+            icon.innerHTML = acc >= 90 ? '<i class="fas fa-trophy text-7xl text-amber-400"></i>' : 
+                            acc >= 70 ? '<i class="fas fa-award text-7xl text-indigo-400"></i>' : 
+                            '<i class="fas fa-graduation-cap text-7xl text-slate-400"></i>';
+            
+            if (gameState.mode !== 'review') {
+                saveSession(gameState.mode, gameState.score, acc);
+            }
+            updateWrongCountUI();
+        }
+
+        function addToWrongPool(q) {
+            let data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"history": [], "wrong_pool": []}');
+            if (!data.wrong_pool) data.wrong_pool = [];
+            
+            const exists = data.wrong_pool.find(item => item.n1 === q.n1 && item.n2 === q.n2 && item.op === q.op);
+            if (!exists) {
+                data.wrong_pool.push(q);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            }
+        }
+
+        function removeFromWrongPool(q) {
+            let data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"history": [], "wrong_pool": []}');
+            if (!data.wrong_pool) return;
+            
+            data.wrong_pool = data.wrong_pool.filter(item => !(item.n1 === q.n1 && item.n2 === q.n2 && item.op === q.op));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function updateWrongCountUI() {
+            const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"history": [], "wrong_pool": []}');
+            const count = data.wrong_pool ? data.wrong_pool.length : 0;
+            document.getElementById('wrong-count').innerText = count;
+            document.getElementById('review-btn').disabled = (count === 0);
+        }
+
+        function saveSession(mode, score, accuracy) {
+            let data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"history": [], "wrong_pool": []}');
+            data.history.push({
+                id: Date.now(),
+                date: new Date().toLocaleDateString('id-ID'),
+                timestamp: Date.now(),
+                mode: mode,
+                score: score,
+                accuracy: accuracy
+            });
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function renderProgress() {
+            const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"history": [], "wrong_pool": []}');
+            const history = data.history.sort((a, b) => b.timestamp - a.timestamp);
+
+            document.getElementById('total-plays').innerText = history.length;
+            const totalAcc = history.reduce((sum, item) => sum + item.accuracy, 0);
+            const avgAcc = history.length > 0 ? (totalAcc / history.length).toFixed(1) : 0;
+            document.getElementById('all-time-avg').innerText = avgAcc + '%';
+
+            const groupedData = {};
+            history.forEach(item => {
+                if (!groupedData[item.date]) groupedData[item.date] = {};
+                if (!groupedData[item.date][item.mode]) {
+                    groupedData[item.date][item.mode] = { sum: 0, count: 0 };
+                }
+                groupedData[item.date][item.mode].sum += item.accuracy;
+                groupedData[item.date][item.mode].count += 1;
+            });
+
+            const sortedDates = Object.keys(groupedData).sort((a, b) => {
+                const dateA = new Date(a.split('/').reverse().join('-'));
+                const dateB = new Date(b.split('/').reverse().join('-'));
+                return dateB - dateA;
+            });
+
+            const dailyList = document.getElementById('daily-avg-list');
+            dailyList.innerHTML = sortedDates.map(date => {
+                const modesForDate = Object.keys(groupedData[date]);
+                const modeStatsHtml = modesForDate.map(mode => {
+                    const avg = (groupedData[date][mode].sum / groupedData[date][mode].count).toFixed(0);
+                    const color = modeColors[mode] || 'slate';
+                    return `
+                        <div class="flex items-center justify-between mt-2 pl-3 border-l border-slate-700">
+                            <span class="mode-badge bg-${color}-600/20 text-${color}-400">${mode}</span>
+                            <span class="text-sm font-bold text-${color}-400">${avg}%</span>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="bg-slate-800/40 p-4 rounded-2xl border border-slate-700/30">
+                        <div class="text-[10px] font-black text-slate-500 uppercase tracking-widest border-b border-slate-700/50 pb-2 mb-1 flex justify-between">
+                            <span>${date}</span>
+                            <span>RATA-RATA HARIAN</span>
+                        </div>
+                        ${modeStatsHtml}
+                    </div>
+                `;
+            }).join('') || '<p class="text-center text-slate-600 text-xs py-4">Belum ada data harian.</p>';
+
+            document.getElementById('full-history-list').innerHTML = history.map(item => {
+                const color = modeColors[item.mode] || 'indigo';
+                return `<div class="bg-slate-800/50 p-4 rounded-xl border-l-4 border-${color}-500 flex justify-between items-center">
+                            <div>
+                                <div class="text-[10px] font-black uppercase text-${color}-400">${item.mode}</div>
+                                <div class="text-[10px] text-slate-500">${item.date}</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-lg font-black text-white">${item.accuracy.toFixed(0)}%</div>
+                                <div class="text-[10px] text-slate-400">Skor: ${item.score}</div>
+                            </div>
+                        </div>`;
+            }).join('') || '<p class="text-center text-slate-600 text-xs py-10">Mulai bermain untuk melihat riwayat!</p>';
+        }
+
+        function showProgress() { showScreen('progress'); renderProgress(); }
+        function showMenu() { showScreen('menu'); renderQuickStats(); updateWrongCountUI(); }
+
+        function renderQuickStats() {
+            const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"history": [], "wrong_pool": []}');
+            const container = document.getElementById('quick-stats');
+            
+            if (!data.history || data.history.length === 0) {
+                container.innerHTML = '<p class="col-span-2 text-center text-slate-500 text-xs">Belum ada aktivitas.</p>';
+                return;
+            }
+            
+            const latest = data.history[data.history.length - 1];
+            container.innerHTML = `
+                <div class="bg-slate-800/40 p-3 rounded-xl border border-slate-700/50">
+                    <div class="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Sesi Terakhir</div>
+                    <div class="text-xl font-black text-indigo-400">${latest.accuracy.toFixed(0)}%</div>
+                </div>
+                <div class="bg-slate-800/40 p-3 rounded-xl border border-slate-700/50">
+                    <div class="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Total Sesi</div>
+                    <div class="text-xl font-black text-white">${data.history.length}</div>
+                </div>`;
+        }
+
+        document.getElementById('answer-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && e.target.value !== '') handleAnswer(e.target.value);
+        });
+
+        // Init
+        updateWrongCountUI();
+        renderQuickStats();
+    </script>
+</body>
+</html>
